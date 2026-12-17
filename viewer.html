@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive, browser-based 3D neuroanatomy illustration built with Three.js. Rotate, zoom, and inspect a schematic right frontal parasagittal lesion.">
+<title>Right Frontal Lesion — Interactive 3D Anatomy Viewer</title>
+<style>
+  :root{color-scheme:dark;--bg:#090b12;--panel:#111521;--panel2:#171d2b;--line:#2b3447;--text:#edf1fb;--muted:#a9b3c7;--accent:#ca83ff;--accent2:#8c5be8;--cyan:#7bb6e8;--gold:#e7c77d}
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text)}
+  #app{height:100%;display:grid;grid-template-rows:64px minmax(0,1fr) 34px;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#0d111b;gap:16px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#442365,#191f36);border:1px solid #74539a;display:grid;place-items:center;color:#f0d8ff;font-weight:800;font-size:18px}
+  .heading{font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .subhead{font-size:11px;color:var(--muted);margin-top:2px}
+  .tag{font-size:11px;color:#e3c5ff;background:#251a34;border:1px solid #51366e;border-radius:999px;padding:7px 11px;white-space:nowrap}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
+  #stageWrap{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 42%,#202637 0%,#101521 47%,#080b12 100%);overflow:hidden}
+  #stage{position:absolute;inset:0}
+  #stage canvas{display:block;width:100%;height:100%;outline:none}
+  #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .world-label{padding:5px 8px;border:1px solid rgba(184,158,220,.5);background:rgba(12,15,24,.82);border-radius:7px;color:#f1e7ff;font-size:11px;line-height:1.25;white-space:nowrap;box-shadow:0 5px 16px #0008;backdrop-filter:blur(5px)}
+  .world-label.tumor{border-color:#d18bff;color:#f5dfff;font-weight:700}
+  .world-label.sinus{border-color:#79a9d5;color:#c5e5ff}
+  .world-label.falx{border-color:#c6b4d4;color:#eee4f7}
+  .viewportBadge{position:absolute;left:18px;top:16px;display:flex;gap:7px;align-items:center;font-size:11px;color:#c1cadd;background:#0a0e17bb;border:1px solid #354057;border-radius:8px;padding:8px 10px;backdrop-filter:blur(8px);pointer-events:none}
+  .dot{width:7px;height:7px;background:#c17cff;border-radius:100%;box-shadow:0 0 10px #c17cff}
+  .orientation{position:absolute;right:18px;top:16px;text-align:right;color:#bbc6da;font-size:10px;line-height:1.7;background:#0a0e17a8;border:1px solid #30394c;border-radius:8px;padding:8px 10px;pointer-events:none}
+  .tools{position:absolute;left:18px;bottom:18px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100% - 36px)}
+  button{font:inherit;cursor:pointer;color:var(--text);background:#20283a;border:1px solid #3a4660;border-radius:8px;padding:8px 10px;font-size:11px;transition:.15s}
+  button:hover{background:#2d3850;border-color:#8060a6}
+  button.active{background:#3a2351;border-color:#a86bd4;color:#f5e7ff}
+  .tools button{background:#101725d9;backdrop-filter:blur(6px)}
+  aside{background:linear-gradient(180deg,#111723,#0c111b);border-left:1px solid var(--line);overflow:auto;padding:18px 16px 22px;scrollbar-color:#414b61 #101521}
+  .section{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid #2b3445}
+  h2{font-size:13px;margin:0 0 10px;letter-spacing:.02em}
+  h3{font-size:10px;text-transform:uppercase;letter-spacing:.11em;color:#9caac0;margin:0 0 8px}
+  p{font-size:11px;line-height:1.55;color:#c2cad9;margin:0}
+  .metric{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #222b3b;font-size:11px}
+  .metric:last-child{border:0}.metric span:first-child{color:#98a5bb}.metric strong{font-size:11px;text-align:right;color:#f0e9fa;font-weight:650}
+  .notice{padding:10px 11px;border:1px solid #6a5535;background:#2a2419;border-radius:9px;color:#f0d9a6;font-size:10px;line-height:1.5}
+  .controlRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:11px;color:#c8d1e0}
+  .controlRow input[type=checkbox]{accent-color:#b574ed;width:15px;height:15px}
+  .controlRow input[type=range]{width:118px;accent-color:#bd7bf1}
+  .switch{display:flex;align-items:center;gap:8px}
+  .views{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+  .views button{width:100%}
+  .legend{display:grid;grid-template-columns:12px 1fr;gap:7px 9px;align-items:center;font-size:10px;color:#bcc7d8}
+  .swatch{width:11px;height:11px;border-radius:3px}
+  details summary{font-size:11px;color:#d7c2ed;cursor:pointer;list-style:none;display:flex;justify-content:space-between;padding:2px 0}
+  details summary::-webkit-details-marker{display:none}
+  details[open] summary{margin-bottom:10px}
+  .small{font-size:10px;color:#8f9bb0;line-height:1.5;margin-top:7px}
+  footer{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#8f9bb0;font-size:10px;background:#0c111a;gap:12px}
+  #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#251b32;border:1px solid #8b5caf;color:#f2e5ff;padding:8px 12px;border-radius:8px;font-size:11px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5;white-space:nowrap}
+  #toast.show{opacity:1}
+  @media(max-width:850px){#app{grid-template-rows:58px minmax(0,1fr) 30px}main{grid-template-columns:minmax(0,1fr) 280px}aside{padding:14px 12px}}
+  @media(max-width:650px){html,body{overflow:auto}#app{height:auto;min-height:100%;grid-template-rows:58px auto 30px}main{display:flex;flex-direction:column}#stageWrap{height:62vh;min-height:390px}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}header{padding:0 12px}.tag{display:none}footer{font-size:9px}}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><div class="mark">3D</div><div><div class="heading">Right frontal parasagittal lesion</div><div class="subhead">Interactive anatomical illustration · mouse-controlled</div></div></div>
+    <div class="tag">SCHEMATIC · NOT MRI SEGMENTATION</div>
+  </header>
+  <main>
+    <section id="stageWrap" aria-label="Interactive 3D brain model">
+      <div id="stage"></div><div id="labels"></div>
+      <div class="viewportBadge"><span class="dot"></span><span>3D MODEL · DRAG TO ROTATE</span></div>
+      <div class="orientation">ANTERIOR ↑<br>POSTERIOR ↓<br>PATIENT RIGHT = +X</div>
+      <div id="toast"></div>
+      <div class="tools">
+        <button id="resetBtn">↺ Reset</button><button id="focusBtn">◎ Focus lesion</button><button id="topBtn">Top</button><button id="frontBtn">Front</button><button id="sideBtn">Right side</button>
+      </div>
+    </section>
+    <aside>
+      <div class="section">
+        <h2>Lesion overview</h2>
+        <div class="metric"><span>Interpretation</span><strong>Possible meningioma</strong></div>
+        <div class="metric"><span>Location</span><strong>Right frontal, parasagittal</strong></div>
+        <div class="metric"><span>Relationship</span><strong>Adjacent to falx cerebri</strong></div>
+        <div class="metric"><span>Size in formal report</span><strong>13 × 15 × 12 mm</strong></div>
+        <div class="metric"><span>Enhancement</span><strong>Active contrast enhancement</strong></div>
+        <div class="metric"><span>Mass effect</span><strong>No significant effect reported</strong></div>
+      </div>
+      <div class="section">
+        <h3>Model visibility</h3>
+        <label class="controlRow"><span>Brain surface</span><input id="brainToggle" type="checkbox" checked></label>
+        <label class="controlRow"><span>Lesion highlight</span><input id="tumorToggle" type="checkbox" checked></label>
+        <label class="controlRow"><span>Falx cerebri</span><input id="falxToggle" type="checkbox" checked></label>
+        <label class="controlRow"><span>Superior sagittal sinus</span><input id="sinusToggle" type="checkbox" checked></label>
+        <label class="controlRow"><span>Labels</span><input id="labelsToggle" type="checkbox" checked></label>
+        <label class="controlRow"><span>Brain opacity</span><input id="opacitySlider" type="range" min="25" max="100" value="96"></label>
+        <label class="controlRow"><span>Show wireframe</span><input id="wireToggle" type="checkbox"></label>
+      </div>
+      <div class="section">
+        <h3>Camera views</h3>
+        <div class="views"><button data-view="iso" class="active">3D oblique</button><button data-view="top">Superior / top</button><button data-view="front">Anterior / front</button><button data-view="right">Right side</button></div>
+        <p class="small">Mouse: left-drag rotates · scroll zooms · right-drag pans. Click the purple lesion to select it.</p>
+      </div>
+      <div class="section">
+        <h3>Color key</h3>
+        <div class="legend"><span class="swatch" style="background:#bd73ed"></span><span>Possible meningioma (highlighted)</span><span class="swatch" style="background:#d7c6df"></span><span>Falx / dural fold (schematic)</span><span class="swatch" style="background:#678db7"></span><span>Superior sagittal sinus (schematic)</span><span class="swatch" style="background:#858b9a"></span><span>Cerebral hemispheres</span></div>
+      </div>
+      <div class="section">
+        <div class="notice"><strong>Measurement discrepancy:</strong> the main MRI description gives 13 × 15 × 12 mm. A separate note gives 14 × 9 × 10 mm. This model uses the main report measurement; confirm the correct dimensions with the radiology report.</div>
+      </div>
+      <div class="section">
+        <h3>Source material</h3>
+        <p>The original MRI screenshot is intentionally excluded from this public demo to protect patient privacy. This model is an illustrative anatomical visualization derived from a written description, not a segmentation of the scan.</p>
+      </div>
+      <div class="section" style="border:0;margin:0;padding:0">
+        <h3>Important interpretation note</h3>
+        <p>The highlighted mass is placed just right of the midline, in the right frontal region beside the falx. The nearby sinus is shown for orientation only. This drawing does <strong>not</strong> establish sinus invasion, compression, or attachment. It is not a diagnostic image or a substitute for the original MRI/DICOM series.</p>
+      </div>
+    </aside>
+  </main>
+  <footer><span>Educational anatomical visualization · not for diagnosis or treatment decisions</span><span>Three.js · WebGL</span></footer>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const host = document.getElementById('stage');
+const labelHost = document.getElementById('labels');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0f18);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+camera.position.set(0.35, 6.4, 7.7);
+camera.lookAt(0, 0.1, 0);
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+host.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.style.position = 'absolute';
+labelRenderer.domElement.style.inset = '0';
+labelRenderer.domElement.style.pointerEvents = 'none';
+labelHost.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.075;
+controls.minDistance = 3.4; controls.maxDistance = 16;
+controls.target.set(0,0.05,0);
+controls.maxPolarAngle = Math.PI * 0.91;
+
+scene.add(new THREE.HemisphereLight(0xd9e2ff, 0x282b3b, 2.0));
+const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(4.5,8,5); scene.add(key);
+const fill = new THREE.DirectionalLight(0x9f9bd8, 1.15); fill.position.set(-6,3,-4); scene.add(fill);
+const rim = new THREE.PointLight(0x9a63d6, 42, 14); rim.position.set(0,3.1,2.1); scene.add(rim);
+const root = new THREE.Group(); scene.add(root);
+const brainGroup = new THREE.Group(); root.add(brainGroup);
+const structureGroup = new THREE.Group(); root.add(structureGroup);
+const lesionGroup = new THREE.Group(); root.add(lesionGroup);
+const labelGroup = new THREE.Group(); root.add(labelGroup);
+
+function corticalGeometry(side){
+  const lon=144, lat=96, verts=[], inds=[];
+  const rx=0.96, ry=0.88, rz=2.48, cx=side*0.98;
+  for(let j=0;j<=lat;j++){
+    const v=-Math.PI/2 + Math.PI*j/lat;
+    for(let i=0;i<=lon;i++){
+      const u=2*Math.PI*i/lon;
+      const cv=Math.cos(v), sv=Math.sin(v);
+      let x=rx*cv*Math.cos(u), y=ry*sv, z=rz*cv*Math.sin(u);
+      const fold1=Math.sin(11*u + 2.1*Math.sin(5*v) + side*.7)*Math.cos(7*v);
+      const fold2=Math.sin(17*v + 3.5*Math.cos(4*u + side*.25));
+      const fold3=Math.cos(21*u - 4*v)*Math.sin(9*v);
+      const taper=0.72+0.28*Math.pow(Math.max(0,cv),.28);
+      const d=(0.026*fold1 + 0.012*fold2 + 0.008*fold3)*taper;
+      const nx=x/rx, ny=y/ry, nz=z/rz;
+      const len=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+      x += d*nx/len; y += d*ny/len; z += d*nz/len;
+      // Slight frontal/posterior shaping and interhemispheric flattening.
+      const frontTaper=1 - .09*Math.max(0,(z/rz-.68)) - .05*Math.max(0,(-z/rz-.78));
+      x*=frontTaper;
+      verts.push(x+cx,y,z);
+    }
+  }
+  for(let j=0;j<lat;j++) for(let i=0;i<lon;i++){
+    const a=j*(lon+1)+i,b=a+lon+1;
+    inds.push(a,b,a+1,b,b+1,a+1);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(inds);g.computeVertexNormals();
+  return g;
+}
+const cortexMaterials=[];
+for(const side of [-1,1]){
+  const mat=new THREE.MeshStandardMaterial({color:side===1?0x858a99:0x777f90,roughness:.92,metalness:.02,side:THREE.DoubleSide,transparent:true,opacity:.96});
+  cortexMaterials.push(mat);
+  const mesh=new THREE.Mesh(corticalGeometry(side),mat); mesh.name=side===1?'Patient right cerebral hemisphere':'Patient left cerebral hemisphere'; brainGroup.add(mesh);
+}
+
+// A subtle outer contour to help read the model's cranial shape.
+const shellGeo=new THREE.SphereGeometry(1,72,48); shellGeo.scale(1.45,1.12,2.75);
+const shellMat=new THREE.MeshPhysicalMaterial({color:0x9aa7bd,transparent:true,opacity:.035,roughness:.18,metalness:.1,side:THREE.BackSide,depthWrite:false});
+const shell=new THREE.Mesh(shellGeo,shellMat); shell.position.y=.05; root.add(shell);
+
+// Falx cerebri: thin, translucent midline dural sheet.
+const falxGeo=new THREE.PlaneGeometry(4.95,1.48,48,12); falxGeo.rotateY(Math.PI/2);
+const pos=falxGeo.attributes.position;
+for(let i=0;i<pos.count;i++){
+  const z=pos.getZ(i), y=pos.getY(i);
+  const taper=Math.pow(Math.max(0,1-Math.pow(Math.abs(z)/2.52,2)),.45);
+  pos.setY(i, y*taper + .12 + .05*Math.cos((z/2.5)*Math.PI));
+}
+falxGeo.computeVertexNormals();
+const falxMat=new THREE.MeshPhysicalMaterial({color:0xd8c7e2,transparent:true,opacity:.26,roughness:.55,side:THREE.DoubleSide,metalness:.03,depthWrite:false});
+const falx=new THREE.Mesh(falxGeo,falxMat); falx.name='Falx cerebri'; structureGroup.add(falx);
+
+// Superior sagittal sinus shown as an orientation landmark, not as invaded anatomy.
+const sinusPoints=[new THREE.Vector3(0,.94,-2.34),new THREE.Vector3(0,1.00,-1.55),new THREE.Vector3(0,1.04,-.55),new THREE.Vector3(0,1.04,.55),new THREE.Vector3(0,1.0,1.55),new THREE.Vector3(0,.93,2.33)];
+const sinusCurve=new THREE.CatmullRomCurve3(sinusPoints);
+const sinusGeo=new THREE.TubeGeometry(sinusCurve,100,.095,16,false);
+const sinusMat=new THREE.MeshPhysicalMaterial({color:0x638db9,emissive:0x142b4b,emissiveIntensity:.42,roughness:.27,metalness:.22,transparent:true,opacity:.9});
+const sinus=new THREE.Mesh(sinusGeo,sinusMat); sinus.name='Superior sagittal sinus (schematic)'; structureGroup.add(sinus);
+
+// Lesion is placed on the patient's right (+X), anterior frontal surface, immediately lateral to the falx.
+const lesionGeo=new THREE.SphereGeometry(.265,56,42);
+const lp=lesionGeo.attributes.position;
+for(let i=0;i<lp.count;i++){
+  const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i);
+  const r=1 + .055*Math.sin(5*x+2*y)*Math.cos(6*z-2*y) + .026*Math.sin(11*y+4*z)*Math.cos(7*x);
+  lp.setXYZ(i,x*r,y*r,z*r);
+}
+lesionGeo.computeVertexNormals();
+const lesionMat=new THREE.MeshPhysicalMaterial({color:0xd78ae9,emissive:0x60177c,emissiveIntensity:.62,roughness:.38,metalness:.03,clearcoat:.42,clearcoatRoughness:.3});
+const lesion=new THREE.Mesh(lesionGeo,lesionMat);
+lesion.position.set(.39,.68,1.58); lesion.scale.set(1.08,.93,1.0); lesion.name='Possible meningioma — right frontal parasagittal';
+lesionGroup.add(lesion);
+// Dural attachment / enhancing margin halo.
+const halo=new THREE.Mesh(new THREE.TorusGeometry(.29,.026,12,80),new THREE.MeshBasicMaterial({color:0xe9b5fa,transparent:true,opacity:.82}));
+halo.rotation.x=Math.PI/2; halo.position.set(.39,.455,1.58); halo.scale.set(1.12,.86,1); lesionGroup.add(halo);
+const glowCanvas=document.createElement('canvas');glowCanvas.width=128;glowCanvas.height=128;
+const ctx=glowCanvas.getContext('2d');const grad=ctx.createRadialGradient(64,64,4,64,64,62);grad.addColorStop(0,'rgba(208,111,255,.38)');grad.addColorStop(.42,'rgba(173,81,235,.16)');grad.addColorStop(1,'rgba(150,65,220,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+const glowTex=new THREE.CanvasTexture(glowCanvas);const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.set(1.35,1.05,1);glow.position.copy(lesion.position);lesionGroup.add(glow);
+
+function addWorldLabel(text,position,cls){
+  const el=document.createElement('div');el.className='world-label '+(cls||'');el.textContent=text;
+  const obj=new CSS2DObject(el);obj.position.copy(position);labelGroup.add(obj);return obj;
+}
+addWorldLabel('POSSIBLE MENINGIOMA · RIGHT FRONTAL',new THREE.Vector3(.83,1.38,1.63),'tumor');
+addWorldLabel('SUPERIOR SAGITTAL SINUS',new THREE.Vector3(-.15,1.25,.25),'sinus');
+addWorldLabel('FALX CEREBRI',new THREE.Vector3(-.2,.66,-.62),'falx');
+addWorldLabel('ANTERIOR',new THREE.Vector3(0,-.15,2.82),'');
+addWorldLabel('POSTERIOR',new THREE.Vector3(0,-.15,-2.82),'');
+
+const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();let selected=false;
+function selectLesion(){
+  selected=!selected; lesionMat.emissiveIntensity=selected?1.25:.62; halo.material.opacity=selected?1:.82;
+  toast(selected?'Lesion selected · right frontal parasagittal region':'Lesion highlight reset');
+}
+renderer.domElement.addEventListener('click',e=>{
+  const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);if(raycaster.intersectObject(lesion,false).length)selectLesion();
+});
+function toast(text){const t=document.getElementById('toast');t.textContent=text;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2100)}
+
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);labelRenderer.setSize(w,h);}
+new ResizeObserver(resize).observe(host);resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);labelRenderer.render(scene,camera);}animate();
+
+const views={
+  iso:{p:new THREE.Vector3(.35,6.4,7.7),u:new THREE.Vector3(0,1,0),t:new THREE.Vector3(0,.05,0)},
+  top:{p:new THREE.Vector3(.01,9.2,.01),u:new THREE.Vector3(0,0,-1),t:new THREE.Vector3(0,.05,0)},
+  front:{p:new THREE.Vector3(0,1.0,9.2),u:new THREE.Vector3(0,1,0),t:new THREE.Vector3(0,.05,0)},
+  right:{p:new THREE.Vector3(9.2,2.0,0),u:new THREE.Vector3(0,1,0),t:new THREE.Vector3(0,.05,0)}
+};
+function setView(name){const v=views[name];if(!v)return;camera.position.copy(v.p);camera.up.copy(v.u);controls.target.copy(v.t);camera.lookAt(v.t);controls.update();document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+document.getElementById('resetBtn').addEventListener('click',()=>{setView('iso');toast('Camera reset')});
+document.getElementById('topBtn').addEventListener('click',()=>setView('top'));
+document.getElementById('frontBtn').addEventListener('click',()=>setView('front'));
+document.getElementById('sideBtn').addEventListener('click',()=>setView('right'));
+document.getElementById('focusBtn').addEventListener('click',()=>{controls.target.copy(lesion.position);camera.position.set(lesion.position.x+2.4,lesion.position.y+2.9,lesion.position.z+3.8);camera.up.set(0,1,0);camera.lookAt(lesion.position);controls.update();toast('Focused on the highlighted region')});
+document.getElementById('brainToggle').addEventListener('change',e=>brainGroup.visible=e.target.checked);
+document.getElementById('tumorToggle').addEventListener('change',e=>lesionGroup.visible=e.target.checked);
+document.getElementById('falxToggle').addEventListener('change',e=>falx.visible=e.target.checked);
+document.getElementById('sinusToggle').addEventListener('change',e=>sinus.visible=e.target.checked);
+document.getElementById('labelsToggle').addEventListener('change',e=>labelGroup.visible=e.target.checked);
+document.getElementById('opacitySlider').addEventListener('input',e=>cortexMaterials.forEach(m=>m.opacity=Number(e.target.value)/100));
+document.getElementById('wireToggle').addEventListener('change',e=>cortexMaterials.forEach(m=>m.wireframe=e.target.checked));
+
+// Keep the 3D stage crisp on high-DPI displays and avoid scrolling when manipulating the scene.
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{if(e.key==='0')setView('iso');if(e.key==='1')setView('top');if(e.key==='2')setView('front');if(e.key==='3')setView('right')});
+</script>
+</body>
+</html>
