@@ -1,13 +1,13 @@
 # Interactive Neuroanatomy Viewer
 
-A browser-based 3D neuroanatomy demonstration built with **Three.js**, HTML, CSS, and JavaScript. The project presents a schematic brain model with a highlighted right frontal parasagittal lesion and interactive anatomical controls.
+A browser-based 3D neuroanatomy demonstration built with **HTML, CSS, and dependency-free JavaScript**. It presents a schematic brain model with a highlighted right frontal parasagittal lesion and interactive anatomical controls.
 
-> **Live demo:** Replace this placeholder after deployment: `https://YOUR-GITHUB-USERNAME.github.io/interactive-neuroanatomy-viewer/`
+> **Live demo:** https://sugaryrear.github.io/interactive-neuroanatomy-viewer/
 
 ## What it demonstrates
 
-- Interactive 3D scene rendered with WebGL.
-- Mouse-controlled orbit, zoom, and pan using Three.js `OrbitControls`.
+- Interactive 3D mesh rendering in an HTML Canvas (no external JavaScript libraries or CDN requests).
+- Mouse-controlled orbit, zoom, and pan.
 - Click-to-select lesion highlighting.
 - Toggleable brain, lesion, falx cerebri, superior sagittal sinus, labels, and wireframe.
 - Preset superior, anterior, right-side, and oblique camera views.
@@ -15,23 +15,13 @@ A browser-based 3D neuroanatomy demonstration built with **Three.js**, HTML, CSS
 
 ## Run it locally
 
-No build tools or package installation are required. The Three.js modules are loaded from jsDelivr, so an internet connection is required.
+No installation, package manager, or build step is required.
 
-**Option A — quickest:** Open `index.html` in a modern browser. If the browser blocks JavaScript modules from a local file, use Option B.
+1. Download or clone this repository.
+2. Open `index.html` in a modern browser, or open `viewer.html` directly for the full viewer.
+3. Drag over the brain to rotate, use the mouse wheel to zoom, and right-drag to pan.
 
-**Option B — recommended:** Open a terminal in this project folder and run:
-
-```bash
-py -m http.server 8000
-```
-
-Then visit <http://localhost:8000>.
-
-On systems where `py` is unavailable, try:
-
-```bash
-python -m http.server 8000
-```
+Because the project uses no ES modules, remote libraries, or external assets, it can also run from a local `file://` URL.
 
 ## Controls
 
@@ -39,9 +29,9 @@ python -m http.server 8000
 |---|---|
 | Left mouse drag | Rotate the model |
 | Mouse wheel | Zoom in and out |
-| Right mouse drag | Pan the camera |
-| Click the highlighted lesion | Select the lesion |
-| Reset / Focus lesion | Restore the camera or center the highlighted region |
+| Right mouse drag or Shift + drag | Pan the camera |
+| Click the highlighted lesion | Select / deselect the lesion |
+| Reset / Focus lesion | Restore the camera or zoom toward the highlighted region |
 | Visibility toggles | Show or hide model structures and labels |
 
 ## Deploy with GitHub Pages
@@ -51,17 +41,16 @@ python -m http.server 8000
 3. Open the repository's **Settings → Pages**.
 4. Under **Build and deployment**, choose **Deploy from a branch**.
 5. Select branch **main** and folder **/(root)**, then save.
-6. Wait for the Pages deployment to complete. The live site will be shown in **Settings → Pages** and will usually be `https://YOUR-GITHUB-USERNAME.github.io/interactive-neuroanatomy-viewer/`.
-7. Replace the Live demo placeholder near the top of this README with your actual URL.
+6. The live site will be available at `https://sugaryrear.github.io/interactive-neuroanatomy-viewer/` after deployment completes.
 
-GitHub Pages publishes static files, which is exactly what this project needs. Every push to the configured branch republishes the site.
+GitHub Pages republishes the static site when you commit changes to the configured branch.
 
 ## Project structure
 
 ```text
 interactive-neuroanatomy-viewer/
-├── index.html       # Portfolio landing page and embedded live demo
-├── viewer.html      # Full interactive Three.js viewer
+├── index.html       # Portfolio landing page with embedded live demo
+├── viewer.html      # Full interactive 3D viewer
 ├── README.md        # Project overview and setup instructions
 ├── PUBLISHING_GUIDE.md
 ├── LICENSE
@@ -70,7 +59,7 @@ interactive-neuroanatomy-viewer/
 
 ## Technical notes and limitations
 
-- The anatomical meshes are procedurally generated schematic geometry. They are not derived from a DICOM volume or a segmented MRI series.
+- The 3D brain and anatomical structures are procedurally generated schematic meshes rendered with a custom JavaScript Canvas renderer. They are not derived from a DICOM volume or a segmented MRI series.
 - The lesion's position is an illustrative placement based on a written description. The viewer must not be interpreted as proving exact lesion boundaries, venous sinus invasion, compression, or attachment.
 - The supplied text contains more than one lesion measurement. The interface identifies the formal report's `13 × 15 × 12 mm` measurement and flags the alternate `14 × 9 × 10 mm` note as a discrepancy. Confirm the measurement with the original radiology report.
 - The original MRI screenshot has deliberately been excluded from this repository to avoid publishing scan identifiers or personal health information.
